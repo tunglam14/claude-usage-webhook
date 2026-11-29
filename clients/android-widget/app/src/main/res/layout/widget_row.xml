@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Columns: name - pct5 / reset5 - pct7 / reset7 (!)  — fixed weights keep rows aligned. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="2dp">
+
+    <TextView android:id="@+id/name" style="@style/Cell"
+        android:layout_width="0dp" android:layout_weight="1.3"
+        android:ellipsize="end" android:textStyle="bold" />
+    <TextView android:id="@+id/sep1" style="@style/Cell.Sep" android:text="-" />
+    <TextView android:id="@+id/pct5" style="@style/Cell"
+        android:layout_width="0dp" android:layout_weight="0.75"
+        android:gravity="end" android:textStyle="bold" />
+    <TextView android:id="@+id/sep2" style="@style/Cell.Sep" android:text="/" />
+    <TextView android:id="@+id/reset5" style="@style/Cell"
+        android:layout_width="0dp" android:layout_weight="0.9" />
+    <TextView android:id="@+id/sep3" style="@style/Cell.Sep" android:text="-" />
+    <TextView android:id="@+id/pct7" style="@style/Cell"
+        android:layout_width="0dp" android:layout_weight="0.75"
+        android:gravity="end" android:textStyle="bold" />
+    <TextView android:id="@+id/sep4" style="@style/Cell.Sep" android:text="/" />
+    <TextView android:id="@+id/reset7" style="@style/Cell"
+        android:layout_width="0dp" android:layout_weight="0.8" />
+    <TextView android:id="@+id/warn" style="@style/Cell"
+        android:layout_width="22dp" android:gravity="end"
+        android:text="(!)" android:textColor="@color/warn"
+        android:textStyle="bold" android:visibility="invisible" />
+</LinearLayout>

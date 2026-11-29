@@ -1,0 +1,10 @@
+<resources>
+    <color name="widget_bg">#F21F1E1D</color>
+    <color name="text_primary">#F5F4EF</color>
+    <color name="text_secondary">#A8A69F</color>
+    <color name="track">#33FFFFFF</color>
+    <color name="usage_low">#66BB6A</color>
+    <color name="usage_mid">#FFB74D</color>
+    <color name="usage_high">#EF5350</color>
+    <color name="warn">#FF9800</color>
+</resources>

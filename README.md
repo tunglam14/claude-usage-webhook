@@ -115,11 +115,26 @@ New fields may be added; `schema` changes only on breaking changes.
 2. Activate the workflow and point the plugin at it: `/usage-webhook:setup https://<your-n8n>/webhook/claude-usage 5`.
 3. Read everything back: `curl https://<your-n8n>/webhook/claude-usage`.
 
-The sample data pinned in the workflow is fake. Both webhook nodes ship **without authentication** and the `GET` returns account emails: before exposing n8n to the internet, set *Authentication → Header Auth* on both nodes and pass the same header to `setup` (e.g. `X-Webhook-Secret: …`).
+The sample data pinned in the workflow is fake. Both webhook nodes ship **without authentication** and the `GET` returns account emails: before exposing n8n to the internet, set *Authentication → Header Auth* on both nodes and pass the same header to `setup` (e.g. `X-Webhook-Secret: …`). The Android widget cannot send that header on `GET`; see [Android home-screen widget](#android-home-screen-widget).
+
+## Android home-screen widget
+
+[`clients/android-widget`](clients/android-widget) is a small Android app (8.0+) with a home-screen widget that shows one line per profile, e.g. `vccorp - 12% / 3h38 - 39% / 0.5d (!)`. It reads the `GET` endpoint of your receiver (the n8n template above works as is), so the phone needs no Claude token:
+
+```
+plugin (every N min) --POST--> n8n + Redis <--GET (every 15 min / on tap)-- Android widget
+```
+
+- **Install a ready APK:** `adb install -r clients/android-widget/app/build/outputs/apk/debug/app-debug.apk`, or copy the APK to the phone and open it (allow installing unknown apps). The APK is a build output and is not committed.
+- **Build it:** JDK 17+ and Android SDK 35, then `cd clients/android-widget && ./gradlew assembleDebug` (or `installDebug`).
+- **Configure:** open the *Claude Usage* app to set the receiver URL, text colour and the staleness threshold for the `(!)` mark, then add the widget from the launcher's widget list. The app sends no auth header, so leave the `GET` node open or give it a hard-to-guess path.
+
+Full guide (Vietnamese): [`clients/android-widget/README.md`](clients/android-widget/README.md).
 
 ## Ideas for consumers
 
 - **Telegram alert:** in n8n, Node-RED or a small server, send a message when `five_hour.pct >= 80` or `status != "ok"`, and again when `resets_at` passes.
+- **Android widget:** see [above](#android-home-screen-widget).
 - **Desktop widget:** see [`examples/widget.sh`](examples/widget.sh), a plugin for [xbar](https://xbarapp.com)/[SwiftBar](https://swiftbar.app) (macOS) and [Argos](https://github.com/p-e-w/argos) (GNOME/Ubuntu) that reads `all.json` and shows one line per profile.
 - **History:** store every payload in a database and chart utilization over time.
 
@@ -136,6 +151,8 @@ Plugin gửi usage gói Claude Code (giới hạn 5 giờ, giới hạn tuần, 
 Nhiều tài khoản trên một máy: mỗi `CLAUDE_CONFIG_DIR` là một profile riêng (webhook, cache riêng). Chạy `setup` trong phiên Claude của từng tài khoản. Chạy lại `setup` sẽ cập nhật profile và in ra những gì thay đổi. Dữ liệu cho widget: `~/.cache/claude-usage-webhook/all.json` (mọi profile) hoặc `<profile>/last.json`. Xem trạng thái bằng `/usage-webhook:status`, gỡ một profile bằng `/usage-webhook:uninstall <profile>`.
 
 Có sẵn template n8n để hứng webhook: [`examples/n8n/claude-usage.json`](examples/n8n/claude-usage.json). Import vào n8n, chọn credential Redis cho 2 node Redis rồi bật workflow. `POST /webhook/claude-usage` lưu payload mới nhất của từng tài khoản vào Redis, `GET /webhook/claude-usage` trả về danh sách payload của mọi tài khoản. Nên bật Header Auth cho cả 2 node webhook trước khi public n8n ra internet.
+
+Widget Android: [`clients/android-widget`](clients/android-widget) đọc `GET /webhook/claude-usage` mỗi 15 phút (hoặc khi chạm vào widget) và hiển thị mỗi profile một dòng `% 5h / thời gian reset - % 7 ngày / số ngày còn lại`. Cài nhanh bằng `adb install -r clients/android-widget/app/build/outputs/apk/debug/app-debug.apk` hoặc chép file APK sang điện thoại rồi mở để cài; tự build bằng `./gradlew assembleDebug` (JDK 17+, Android SDK 35). App không gửi header xác thực khi `GET`, nên chỉ bật Header Auth cho node `POST` hoặc đặt path `GET` khó đoán. Hướng dẫn đầy đủ: [`clients/android-widget/README.md`](clients/android-widget/README.md).
 
 ## License
 

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Claude Usage</string>
+    <string name="widget_name">Claude Usage</string>
+    <string name="widget_desc">Mức dùng Claude Code (session 5h / weekly 7d)</string>
+</resources>
