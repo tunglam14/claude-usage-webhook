@@ -1,34 +1,41 @@
 #!/usr/bin/env bash
-# Show scheduler state, config (secrets masked) and the last payload.
+# Show scheduler state, profiles (secrets masked) and each profile's last payload.
 set -uo pipefail
-NAME="claude-usage-webhook"
-LABEL="io.github.tunglam14.claude-usage-webhook"
-CONF_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/$NAME/config"
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/$NAME"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=lib.sh
+. "$HERE/lib.sh"
+cuw_migrate
 
-echo "== config ($CONF_FILE)"
-if [ -f "$CONF_FILE" ]; then
-  # mask header value and URL query/path secrets
-  sed -E 's/^(WEBHOOK_HEADER=[^:]*:).*/\1 ***/; s#^(WEBHOOK_URL=.{0,40}).*#\1...#' "$CONF_FILE" | grep -v '^#'
-else
-  echo "not configured (run /usage-webhook:setup)"
-fi
-
-echo; echo "== scheduler"
+echo "== scheduler (every $(cuw_interval || true) min)"
 if [ "$(uname)" = "Darwin" ]; then
-  launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E 'state|last exit|run interval' || echo "launchd agent not loaded"
-elif command -v systemctl >/dev/null && systemctl --user list-timers "$NAME.timer" --no-pager 2>/dev/null | grep -q "$NAME"; then
-  systemctl --user list-timers "$NAME.timer" --no-pager | head -3
+  launchctl print "gui/$(id -u)/$CUW_LABEL" 2>/dev/null | grep -E 'state|last exit|run interval' || echo "launchd agent not loaded"
+elif command -v systemctl >/dev/null && systemctl --user list-timers "$CUW_NAME.timer" --no-pager 2>/dev/null | grep -q "$CUW_NAME"; then
+  systemctl --user list-timers "$CUW_NAME.timer" --no-pager | head -2
 else
-  crontab -l 2>/dev/null | grep "# $NAME\$" || echo "no scheduler found"
+  crontab -l 2>/dev/null | grep "# $CUW_NAME\$" || echo "no scheduler found"
 fi
 
-echo; echo "== last payload ($CACHE_DIR/last.json)"
-if [ -f "$CACHE_DIR/last.json" ]; then
-  jq '{ts, status, error, stale, five_hour, seven_day, token_expires_at}' "$CACHE_DIR/last.json"
-else
-  echo "none yet"
+profiles=$(cuw_profiles)
+if [ -z "$profiles" ]; then
+  echo; echo "No profiles configured (run /usage-webhook:setup)."
+  exit 0
 fi
 
-echo; echo "== recent log"
-tail -n 5 "$CACHE_DIR/collect.log" 2>/dev/null || echo "empty"
+for p in $profiles; do
+  echo; echo "== profile '$p'"
+  url=$(cuw_profile_get "$p" WEBHOOK_URL)
+  hdr=$(cuw_profile_get "$p" WEBHOOK_HEADER)
+  echo "claude dir: $(cuw_profile_get "$p" CLAUDE_CONFIG_DIR)"
+  echo "webhook:    ${url:0:40}$([ ${#url} -gt 40 ] && echo ...)"
+  echo "header:     $([ -n "$hdr" ] && echo "${hdr%%:*}: ***" || echo none)"
+  if [ -f "$CUW_CACHE/$p/last.json" ]; then
+    jq -r '"account:    \(.account.email // "?")",
+           "last run:   \(.ts)  status=\(.status)\(if .stale then " (stale)" else "" end)\(if .error then "  error: \(.error)" else "" end)",
+           "5-hour:     \(.five_hour.pct // "-")%  resets \(.five_hour.resets_at // "-")",
+           "weekly:     \(.seven_day.pct // "-")%  resets \(.seven_day.resets_at // "-")",
+           "token exp:  \(.token_expires_at // "-")"' "$CUW_CACHE/$p/last.json"
+  else
+    echo "last run:   none yet"
+  fi
+  echo "log:"; tail -n 3 "$CUW_CACHE/$p/collect.log" 2>/dev/null | sed 's/^/  /' || echo "  empty"
+done

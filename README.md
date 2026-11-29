@@ -24,22 +24,36 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `/usage-webhook:status` | scheduler state, masked config, last payload, recent log (`status now` sends one immediately) |
-| `/usage-webhook:uninstall` | removes the scheduler, config and cache |
+| `/usage-webhook:status` | scheduler state and, per profile: masked config, last payload, recent log (`status now` sends immediately) |
+| `/usage-webhook:uninstall [profile]` | removes one profile, or everything (the scheduler goes with the last profile) |
+
+Running `setup` again updates the existing profile and prints what changed (webhook, header, interval). Options you leave out keep their current value; `--header ''` removes the header.
+
+### Several accounts on one machine (profiles)
+
+Each Claude Code config dir (`CLAUDE_CONFIG_DIR`, default `~/.claude`) is one account and one **profile**, named after the dir (`~/.claude` → `claude`, `~/.claude-work` → `claude-work`; override with `--profile NAME`). Run `/usage-webhook:setup` once in a Claude Code session of each account. Each profile has its own webhook URL, header, cache and lock; one scheduler sends all of them, at a shared interval. Every payload carries `profile` and `account` so the receiver can tell them apart.
+
+Opening Claude Code in several folders with the same account changes nothing: settings are per account, not per folder, and the SessionStart update is throttled to once a minute per profile.
 
 Requirements: `bash`, `curl`, `jq` (`apt install jq` / `brew install jq`; macOS 15+ ships `jq`). You must be logged in to Claude Code with a claude.ai account (Pro/Max/Team/Enterprise); API-key users have no plan limits.
 
 ## How it works
 
-- `setup` copies `scripts/collect.sh` to `~/.local/share/claude-usage-webhook/` and installs a scheduler that runs it every N minutes:
+- `setup` copies the collector to `~/.local/share/claude-usage-webhook/` and installs one scheduler that runs it every N minutes for every profile:
   - **Linux:** a systemd user timer, or a cron line when systemd `--user` is not available. If the timer should keep running after you log out, run `sudo loginctl enable-linger $USER`.
   - **macOS:** a launchd agent (`~/Library/LaunchAgents/io.github.tunglam14.claude-usage-webhook.plist`).
 - Each run reads Claude Code's OAuth access token from `$CLAUDE_CONFIG_DIR/.credentials.json` (Linux) or the macOS Keychain, calls the usage endpoint, and POSTs the payload. It retries 3 times.
 - The token is never written to logs, cache or the payload. The collector does **not** refresh the token: a running Claude Code keeps it fresh. If Claude Code stays closed past the token's expiry, the collector sends `status: "auth_expired"` with the last known numbers (`stale: true`) until you open Claude Code again.
-- A `SessionStart` hook sends one update when you open Claude Code, at most once a minute, in the background. It also keeps the installed collector in sync with plugin updates.
-- The latest payload is always written to **`~/.cache/claude-usage-webhook/last.json`**, so local widgets can read it without going through the webhook.
+- A `SessionStart` hook sends one update for the current session's account when you open Claude Code (at most once a minute, in the background). It also keeps the installed collector in sync with plugin updates and migrates v0.1 installs to profiles.
+- Local files, so widgets can read the data without going through the webhook:
 
-Config lives in `~/.config/claude-usage-webhook/config` (mode 600). Logs are in `~/.cache/claude-usage-webhook/collect.log`.
+| Path | Content |
+|---|---|
+| `~/.config/claude-usage-webhook/settings` | shared interval |
+| `~/.config/claude-usage-webhook/<profile>/config` | webhook URL, header, Claude config dir (mode 600) |
+| `~/.cache/claude-usage-webhook/<profile>/last.json` | latest payload of that profile |
+| `~/.cache/claude-usage-webhook/<profile>/collect.log` | delivery log |
+| **`~/.cache/claude-usage-webhook/all.json`** | `{"updated": …, "profiles": [<last.json of each profile>]}` |
 
 ## Payload (schema 1)
 
@@ -49,12 +63,13 @@ Config lives in `~/.config/claude-usage-webhook/config` (mode 600). Logs are in 
 {
   "schema": 1,
   "source": "claude-usage-webhook",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "ts": "2026-11-29T09:33:09Z",
   "ts_epoch": 1795944789,
   "host": "my-laptop",
   "user": "lam",
   "os": "Linux",
+  "profile": "claude",
   "account": { "email": "me@example.com", "org": "Example", "org_id": "…", "account_id": "…" },
   "status": "ok",
   "error": null,
@@ -82,6 +97,7 @@ Config lives in `~/.config/claude-usage-webhook/config` (mode 600). Logs are in 
 | `five_hour` / `seven_day` | `pct` is utilization 0–100; `resets_at` is ISO 8601 UTC |
 | `limits` | the API's own normalized list (with `severity`); prefer it for future-proof consumers |
 | `token_expires_at` | when the current access token expires; useful for an "open Claude Code" reminder |
+| `profile` | local profile name (one per Claude Code config dir on this machine) |
 | `account` | who this is, for aggregating several people or machines; `null` if not found |
 
 New fields may be added; `schema` changes only on breaking changes.
@@ -89,7 +105,7 @@ New fields may be added; `schema` changes only on breaking changes.
 ## Ideas for consumers
 
 - **Telegram alert:** in n8n, Node-RED or a small server, send a message when `five_hour.pct >= 80` or `status != "ok"`, and again when `resets_at` passes.
-- **Desktop widget:** see [`examples/widget.sh`](examples/widget.sh), a plugin for [xbar](https://xbarapp.com)/[SwiftBar](https://swiftbar.app) (macOS) and [Argos](https://github.com/p-e-w/argos) (GNOME/Ubuntu) that reads `last.json`.
+- **Desktop widget:** see [`examples/widget.sh`](examples/widget.sh), a plugin for [xbar](https://xbarapp.com)/[SwiftBar](https://swiftbar.app) (macOS) and [Argos](https://github.com/p-e-w/argos) (GNOME/Ubuntu) that reads `all.json` and shows one line per profile.
 - **History:** store every payload in a database and chart utilization over time.
 
 ## Tiếng Việt (tóm tắt)
@@ -102,7 +118,7 @@ Plugin gửi usage gói Claude Code (giới hạn 5 giờ, giới hạn tuần, 
 /usage-webhook:setup <webhook-url> [số-phút=5] [header]
 ```
 
-Dữ liệu mới nhất luôn có ở `~/.cache/claude-usage-webhook/last.json` để widget đọc trực tiếp. Xem trạng thái bằng `/usage-webhook:status`, gỡ bằng `/usage-webhook:uninstall`.
+Nhiều tài khoản trên một máy: mỗi `CLAUDE_CONFIG_DIR` là một profile riêng (webhook, cache riêng). Chạy `setup` trong phiên Claude của từng tài khoản. Chạy lại `setup` sẽ cập nhật profile và in ra những gì thay đổi. Dữ liệu cho widget: `~/.cache/claude-usage-webhook/all.json` (mọi profile) hoặc `<profile>/last.json`. Xem trạng thái bằng `/usage-webhook:status`, gỡ một profile bằng `/usage-webhook:uninstall <profile>`.
 
 ## License
 
