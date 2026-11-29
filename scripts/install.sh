@@ -111,6 +111,7 @@ Description=Send Claude Code usage to webhook every $INTERVAL min
 
 [Timer]
 OnBootSec=1min
+OnActiveSec=30s
 OnUnitActiveSec=${INTERVAL}min
 AccuracySec=30s
 Persistent=true
