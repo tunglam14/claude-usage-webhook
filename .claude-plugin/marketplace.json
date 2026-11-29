@@ -1,0 +1,25 @@
+{
+  "name": "tunglam14",
+  "owner": {
+    "name": "tunglam14",
+    "url": "https://github.com/tunglam14"
+  },
+  "metadata": {
+    "description": "Send Claude Code plan usage to a webhook on a schedule",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "usage-webhook",
+      "source": "./",
+      "description": "Periodically send Claude Code plan usage (5-hour / weekly limits) to a webhook as JSON, even when Claude Code is closed.",
+      "category": "monitoring",
+      "tags": [
+        "usage",
+        "quota",
+        "webhook",
+        "monitoring"
+      ]
+    }
+  ]
+}

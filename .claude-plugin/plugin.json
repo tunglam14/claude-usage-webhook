@@ -1,0 +1,10 @@
+{
+  "name": "usage-webhook",
+  "description": "Periodically send Claude Code plan usage (5-hour / weekly limits) to a webhook as JSON, even when Claude Code is closed. Feed Telegram alerts, desktop widgets, dashboards.",
+  "version": "0.1.0",
+  "author": { "name": "tunglam14", "url": "https://github.com/tunglam14" },
+  "homepage": "https://github.com/tunglam14/claude-usage-webhook",
+  "repository": "https://github.com/tunglam14/claude-usage-webhook",
+  "license": "MIT",
+  "keywords": ["usage", "rate-limit", "quota", "webhook", "monitoring", "telegram", "widget"]
+}
