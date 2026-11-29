@@ -1,0 +1,269 @@
+{
+  "name": "claude-usage",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "httpMethod": [
+          "POST"
+        ],
+        "path": "claude-usage",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        -80
+      ],
+      "id": "bf45767f-6428-424a-9463-4e227da06d72",
+      "name": "Webhook",
+      "webhookId": "df768b01-c8ee-47a3-b182-50c3418e697b"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "=claude-usage-webhook_{{ $json.body.account.email }}",
+        "value": "={{ JSON.stringify($json.body) }}",
+        "keyType": "string"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -80
+      ],
+      "id": "b8e85566-9528-4981-be07-48beb92ad2b4",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "REPLACE_ME",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "claude-usage",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        -256
+      ],
+      "id": "c814c386-08e2-455b-90f2-a4af7df4b651",
+      "name": "API",
+      "webhookId": "f8ef6b7a-8297-4b62-a70b-4d403450b5cc"
+    },
+    {
+      "parameters": {
+        "operation": "keys",
+        "keyPattern": "claude-usage-webhook_*"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -256
+      ],
+      "id": "4fe753c1-2658-4120-85a3-adcbf242f9e6",
+      "name": "Redis1",
+      "credentials": {
+        "redis": {
+          "id": "REPLACE_ME",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        576,
+        -256
+      ],
+      "id": "530f9684-7b51-43f0-955e-d7b3097c5eb5",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawData = $input.first().json;\nconst items = [];\n\nfor (const value of Object.values(rawData)) {\n  const parsed = typeof value === 'string' ? JSON.parse(value) : value;\n  items.push(parsed);\n}\n\nreturn [{ json: { data: items } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -256
+      ],
+      "id": "f0cc20fc-0441-406d-8cd2-a68456e28d4b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json.data.map(d => ({ json: d }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -256
+      ],
+      "id": "6cb1f662-e642-41ea-b130-0e293cc58a8a",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.example.com",
+            "user-agent": "claude-usage-webhook/0.2.0",
+            "content-type": "application/json"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "schema": 1,
+            "source": "claude-usage-webhook",
+            "version": "0.2.0",
+            "ts": "2026-11-29T10:36:23Z",
+            "ts_epoch": 1795948583,
+            "host": "my-laptop",
+            "user": "me",
+            "os": "Linux",
+            "profile": "claude-work",
+            "account": {
+              "email": "me@work.example.com",
+              "org": "Example Corp",
+              "org_id": "00000000-0000-0000-0000-000000000001",
+              "account_id": "00000000-0000-0000-0000-00000000000a"
+            },
+            "status": "ok",
+            "error": null,
+            "stale": false,
+            "last_ok_ts": "2026-11-29T10:36:23Z",
+            "plan": "team",
+            "tier": "default_raven",
+            "token_expires_at": "2026-11-29T17:19:12Z",
+            "five_hour": {
+              "pct": 15,
+              "resets_at": "2026-11-29T14:00:00.348623+00:00"
+            },
+            "seven_day": {
+              "pct": 40,
+              "resets_at": "2026-11-30T04:00:00.348643+00:00"
+            },
+            "seven_day_opus": null,
+            "seven_day_sonnet": null,
+            "limits": [
+              {
+                "kind": "session",
+                "group": "session",
+                "percent": 15,
+                "severity": "normal",
+                "resets_at": "2026-11-29T14:00:00.348623+00:00",
+                "is_active": false
+              },
+              {
+                "kind": "weekly_all",
+                "group": "weekly",
+                "percent": 40,
+                "severity": "normal",
+                "resets_at": "2026-11-30T04:00:00.348643+00:00",
+                "is_active": true
+              }
+            ],
+            "extra_usage": {
+              "enabled": false,
+              "utilization": null,
+              "used_credits": null,
+              "monthly_limit": null,
+              "currency": "USD"
+            }
+          },
+          "webhookUrl": "https://n8n.example.com/webhook/claude-usage",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Redis1": [
+      {
+        "json": {
+          "claude-usage-webhook_me@work.example.com": "{\"schema\":1,\"source\":\"claude-usage-webhook\",\"version\":\"0.2.0\",\"ts\":\"2026-11-29T10:36:23Z\",\"ts_epoch\":1795948583,\"host\":\"my-laptop\",\"user\":\"me\",\"os\":\"Linux\",\"profile\":\"claude-work\",\"account\":{\"email\":\"me@work.example.com\",\"org\":\"Example Corp\",\"org_id\":\"00000000-0000-0000-0000-000000000001\",\"account_id\":\"00000000-0000-0000-0000-00000000000a\"},\"status\":\"ok\",\"error\":null,\"stale\":false,\"last_ok_ts\":\"2026-11-29T10:36:23Z\",\"plan\":\"team\",\"tier\":\"default_raven\",\"token_expires_at\":\"2026-11-29T17:19:12Z\",\"five_hour\":{\"pct\":15,\"resets_at\":\"2026-11-29T14:00:00.348623+00:00\"},\"seven_day\":{\"pct\":40,\"resets_at\":\"2026-11-30T04:00:00.348643+00:00\"},\"seven_day_opus\":null,\"seven_day_sonnet\":null,\"limits\":[{\"kind\":\"session\",\"group\":\"session\",\"percent\":15,\"severity\":\"normal\",\"resets_at\":\"2026-11-29T14:00:00.348623+00:00\",\"is_active\":false},{\"kind\":\"weekly_all\",\"group\":\"weekly\",\"percent\":40,\"severity\":\"normal\",\"resets_at\":\"2026-11-30T04:00:00.348643+00:00\",\"is_active\":true}],\"extra_usage\":{\"enabled\":false,\"utilization\":null,\"used_credits\":null,\"monthly_limit\":null,\"currency\":\"USD\"}}",
+          "claude-usage-webhook_me@example.com": "{\"schema\":1,\"source\":\"claude-usage-webhook\",\"version\":\"0.2.0\",\"ts\":\"2026-11-29T10:36:23Z\",\"ts_epoch\":1795948583,\"host\":\"my-laptop\",\"user\":\"me\",\"os\":\"Linux\",\"profile\":\"claude\",\"account\":{\"email\":\"me@example.com\",\"org\":\"me@example.com's Organization\",\"org_id\":\"00000000-0000-0000-0000-000000000002\",\"account_id\":\"00000000-0000-0000-0000-00000000000b\"},\"status\":\"ok\",\"error\":null,\"stale\":false,\"last_ok_ts\":\"2026-11-29T10:36:23Z\",\"plan\":\"pro\",\"tier\":\"default_claude_ai\",\"token_expires_at\":\"2026-11-29T17:19:12Z\",\"five_hour\":{\"pct\":4,\"resets_at\":\"2026-11-29T14:00:00.397700+00:00\"},\"seven_day\":{\"pct\":2,\"resets_at\":\"2026-12-05T21:00:00.397721+00:00\"},\"seven_day_opus\":null,\"seven_day_sonnet\":null,\"limits\":[{\"kind\":\"session\",\"group\":\"session\",\"percent\":4,\"severity\":\"normal\",\"resets_at\":\"2026-11-29T14:00:00.397700+00:00\",\"is_active\":true},{\"kind\":\"weekly_all\",\"group\":\"weekly\",\"percent\":2,\"severity\":\"normal\",\"resets_at\":\"2026-12-05T21:00:00.397721+00:00\",\"is_active\":false}],\"extra_usage\":{\"enabled\":true,\"utilization\":null,\"used_credits\":817,\"monthly_limit\":null,\"currency\":\"USD\"}}"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Redis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "API": {
+      "main": [
+        [
+          {
+            "node": "Redis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -102,6 +102,21 @@ Requirements: `bash`, `curl`, `jq` (`apt install jq` / `brew install jq`; macOS 
 
 New fields may be added; `schema` changes only on breaking changes.
 
+## Ready-made n8n receiver
+
+[`examples/n8n/claude-usage.json`](examples/n8n/claude-usage.json) is an n8n workflow you can import as is (*Workflows → Import from File*). It needs a Redis credential and has two branches on the same path:
+
+| Request | What it does |
+|---|---|
+| `POST /webhook/claude-usage` | stores the payload in Redis under `claude-usage-webhook_<account.email>` (latest payload per account, overwritten each run) |
+| `GET /webhook/claude-usage` | returns a JSON array with the latest payload of every account |
+
+1. Import the file, open both Redis nodes and pick your Redis credential (the template ships with a placeholder).
+2. Activate the workflow and point the plugin at it: `/usage-webhook:setup https://<your-n8n>/webhook/claude-usage 5`.
+3. Read everything back: `curl https://<your-n8n>/webhook/claude-usage`.
+
+The sample data pinned in the workflow is fake. Both webhook nodes ship **without authentication** and the `GET` returns account emails: before exposing n8n to the internet, set *Authentication → Header Auth* on both nodes and pass the same header to `setup` (e.g. `X-Webhook-Secret: …`).
+
 ## Ideas for consumers
 
 - **Telegram alert:** in n8n, Node-RED or a small server, send a message when `five_hour.pct >= 80` or `status != "ok"`, and again when `resets_at` passes.
@@ -119,6 +134,8 @@ Plugin gửi usage gói Claude Code (giới hạn 5 giờ, giới hạn tuần, 
 ```
 
 Nhiều tài khoản trên một máy: mỗi `CLAUDE_CONFIG_DIR` là một profile riêng (webhook, cache riêng). Chạy `setup` trong phiên Claude của từng tài khoản. Chạy lại `setup` sẽ cập nhật profile và in ra những gì thay đổi. Dữ liệu cho widget: `~/.cache/claude-usage-webhook/all.json` (mọi profile) hoặc `<profile>/last.json`. Xem trạng thái bằng `/usage-webhook:status`, gỡ một profile bằng `/usage-webhook:uninstall <profile>`.
+
+Có sẵn template n8n để hứng webhook: [`examples/n8n/claude-usage.json`](examples/n8n/claude-usage.json). Import vào n8n, chọn credential Redis cho 2 node Redis rồi bật workflow. `POST /webhook/claude-usage` lưu payload mới nhất của từng tài khoản vào Redis, `GET /webhook/claude-usage` trả về danh sách payload của mọi tài khoản. Nên bật Header Auth cho cả 2 node webhook trước khi public n8n ra internet.
 
 ## License
 

@@ -7,7 +7,7 @@ Collect Claude Code plan usage (5-hour and weekly limit %, reset times) on a sch
 
 ## Goals / non-goals
 - Goals: plan-limit data (not token/cost logs); runs even with Claude closed; Linux + macOS; one-command setup; generic versioned JSON; several accounts per machine without interference; never leak the OAuth token.
-- Non-goals: Telegram bot, widgets, storage (downstream; one widget example only); token/cost accounting from local logs; installing dependencies (`jq`, `curl`): setup only reports the install command.
+- Non-goals: Telegram bot, widgets, storage (downstream; examples only: one widget, one n8n receiver workflow in `examples/n8n/`); token/cost accounting from local logs; installing dependencies (`jq`, `curl`): setup only reports the install command.
 - Anti-goals: refreshing the OAuth token in the background (rotating the refresh token could log Claude Code out); mixing one account's data into another account's payload.
 
 ## Approaches considered
